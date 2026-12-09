@@ -1,3 +1,4 @@
+mod wifi;
 use esp_idf_svc::{sys, log::EspLogger};
 use esp_idf_hal::{
     delay::FreeRtos,
