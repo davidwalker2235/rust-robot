@@ -11,6 +11,7 @@ fn main() -> anyhow::Result<()>{
     EspLogger::initialize_default();
 
     let peripherals = Peripherals::take()?;
+    let _wifi = wifi::conectar_wifi(peripherals.modem);
     let mut led = PinDriver::output(peripherals.pins.gpio2)?;
     led.set_low()?;
     let mut buffer = [0u8, 1];

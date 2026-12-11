@@ -9,7 +9,7 @@ const WIFI_PASSWORD: &str = env!("WIFI_PASSWORD");
 
 pub fn conectar_wifi(
     modem: esp_idf_hal::modem::Modem<'static>
-) -> anyhow::Result<()> {
+) -> anyhow::Result<BlockingWifi<EspWifi<'static>>> {
     let eventos = EspSystemEventLoop::take()?;
     let almacenamiento = EspDefaultNvsPartition::take()?;
 
@@ -37,5 +37,8 @@ pub fn conectar_wifi(
     wifi.connect()?;
     wifi.wait_netif_up()?;
 
-    Ok(())
+    let ip = wifi.wifi().sta_netif().get_ip_info()?.ip;
+    log::info!("ESP32 conectada. Dirección IP: {}", ip);
+
+    Ok(wifi)
 }
