@@ -2,7 +2,7 @@ use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::time::Duration;
 
-pub fn saludar_servidor() -> anyhow::Result<()> {
+pub fn saludar_servidor() -> anyhow::Result<String> {
     // Conecta con el servidor de casa.
     let mut conexion = TcpStream::connect("192.168.68.78:18080")?;
 
@@ -24,5 +24,7 @@ pub fn saludar_servidor() -> anyhow::Result<()> {
 
     log::info!("Respuesta del servidor:\n{}", respuesta);
 
-    Ok(())
+    let (_, mensaje) = respuesta.split_once("\r\n\r\n").ok_or_else(|| anyhow::anyhow!("La respuesta HTTP no tiene cuerpo"))?;
+
+    Ok(mensaje.to_owned())
 }

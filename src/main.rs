@@ -52,7 +52,24 @@ fn main() -> anyhow::Result<()> {
     let _wifi = wifi::conectar_wifi(peripherals.modem)?;
 
     // Envía una petición HTTP al servidor.
-    servidor::saludar_servidor()?;
+    let mensaje =servidor::saludar_servidor()?;
+
+    pantalla.clear_buffer();
+
+    let caracteres: Vec<char> = mensaje.chars().collect();
+
+    for (numero_linea, fragmento) in caracteres.chunks(21).take(6).enumerate() {
+        let linea: String = fragmento.iter().collect();
+        let posicion_vertical = 10 + numero_linea as i32 * 10;
+
+        Text::new(&linea, Point::new(0, posicion_vertical), estilo)
+            .draw(&mut pantalla)
+            .map_err(|error| anyhow::anyhow!("Error al dibujar el mensaje: {:?}", error))?;
+    }
+
+    pantalla
+        .flush()
+        .map_err(|error| anyhow::anyhow!("Error al actualizar la pantalla: {:?}", error))?;
 
     // Mantiene el programa activo.
     loop {
