@@ -1,2 +1,5 @@
 $env:CARGO_TARGET_DIR = "C:\esp-target"
-cargo espflash flash --port COM7 --monitor
+$env:WIFI_SSID = Read-Host "Nombre de la red Wi-Fi"
+$env:WIFI_PASSWORD = Read-Host "Contraseña Wi-Fi"
+
+cargo espflash flash --release --port COM7 --monitor
