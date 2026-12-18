@@ -1,6 +1,7 @@
 mod display;
 mod servidor;
 mod wifi;
+mod microfono;
 
 use esp_idf_hal::{
     i2c::{I2cConfig, I2cDriver},
@@ -18,6 +19,19 @@ fn main() -> anyhow::Result<()> {
 
     // Obtiene acceso a los periféricos de la ESP32.
     let peripherals = Peripherals::take()?;
+
+    let configuracion = microfono::configurar_i2s();
+
+    let i2s = esp_idf_hal::i2s::I2sDriver::<esp_idf_hal::i2s::I2sRx>::new_std_rx(
+        peripherals.i2s0,
+        &configuracion,
+        peripherals.pins.gpio26,                 // SCK: reloj
+        peripherals.pins.gpio33,                 // SD: datos
+        esp_idf_hal::gpio::AnyIOPin::none(),     // MCLK: no se utiliza
+        peripherals.pins.gpio25,                 // WS: selección de canal
+    )?;
+
+    let mut microfono = microfono::Microfono::new(i2s)?;
 
     // Configura el bus I²C de la pantalla.
     let i2c = I2cDriver::new(
@@ -42,8 +56,26 @@ fn main() -> anyhow::Result<()> {
     // Sustituye la bienvenida por el mensaje recibido.
     display.write_display(&mensaje)?;
 
-    // Mantiene el programa activo.
+    let mut buffer = [0u8; 256];
+
     loop {
-        std::thread::sleep(std::time::Duration::from_secs(1));
+        let mut total_bytes = 0;
+        let mut distintos_de_cero = 0;
+
+        for _ in 0..250 {
+            let bytes_leidos = microfono.leer(&mut buffer)?;
+
+            total_bytes += bytes_leidos;
+            distintos_de_cero += buffer[..bytes_leidos]
+                .iter()
+                .filter(|&&byte| byte != 0)
+                .count();
+        }
+
+        log::info!(
+            "Bytes leídos: {}. Distintos de cero: {}",
+            total_bytes,
+            distintos_de_cero
+        );
     }
 }
